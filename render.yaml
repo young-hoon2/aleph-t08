@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: aleph-t08
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeployTrigger: "off"
+    healthCheckPath: /
+    envVars:
+      - key: SERVER_ADDRESS
+        value: "0.0.0.0"
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: EXPECTED_DATABASE
+        value: neondb
+      - key: EXPECTED_DB_ROLE
+        value: passkey_app
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        value: passkey_app
+      - key: DB_PASSWORD
+        sync: false

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'">
+    <title>비공개 작업 공간 | ALEPH T08</title>
+    <link rel="stylesheet" href="/workspace.css">
+    <script src="/workspace.js" defer></script>
+</head>
+<body>
+    <header>
+        <nav aria-label="공개 자기소개">
+            <a href="/">공개 자기소개</a>
+            <a href="/portfolio-v2.5.html">개선 자기소개</a>
+        </nav>
+    </header>
+
+    <main>
+        <p class="eyebrow">ALEPH T08 / WEBAUTHN</p>
+
+        <h1>비공개 작업 공간</h1>
+
+        <p>
+            비밀번호 없이 패스키로 인증하는 공간입니다.
+            인증된 사용자만 자신의 비공개 자료를 조회할 수 있습니다.
+        </p>
+
+        <section aria-labelledby="status-heading">
+            <h2 id="status-heading">인증 상태</h2>
+
+            <p class="status" id="auth-status" role="status" aria-live="polite">
+                잠김 - 패스키 인증 필요
+            </p>
+
+            <p>패스키 인증 상태는 서버에서 확인합니다.</p><button id="check-session-button" class="secondary-button" type="button">인증 상태 확인</button>
+        </section>
+
+        <section id="login-section" aria-labelledby="login-heading">
+            <h2 id="login-heading">패스키 로그인</h2>
+
+            <p>등록한 패스키를 사용해 본인의 비공개 작업 공간을 열 수 있습니다.</p>
+
+            <form id="login-form" method="post">
+                <label for="login-username">사용자 ID</label>
+                <input
+                    id="login-username"
+                    name="username"
+                    type="text"
+                    minlength="3"
+                    maxlength="50"
+                    pattern="[a-z0-9][a-z0-9_\-]{2,49}"
+                    autocomplete="username"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    placeholder="t08_demo_a"
+                    required>
+
+                <button id="login-button" type="submit">
+                    패스키 로그인
+                </button>
+            </form>
+
+            <p id="login-message"
+               class="status"
+               role="status"
+               aria-live="polite">
+                등록한 사용자 ID를 입력해 주세요.
+            </p>
+        </section>
+        <section id="register-section" aria-labelledby="register-heading">
+            <h2 id="register-heading">최초 패스키 등록</h2>
+
+            <p>
+                실제 개인정보 대신 실습용 사용자 ID와
+                패스키 이름을 입력해 주세요.
+            </p>
+
+            <form id="register-form" method="post">
+                <label for="username">사용자 ID</label>
+                <input
+                    id="username"
+                    name="username"
+                    type="text"
+                    minlength="3"
+                    maxlength="50"
+                    pattern="[a-z0-9][a-z0-9_\-]{2,49}"
+                    autocomplete="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    placeholder="t08_demo_a"
+                    required>
+
+                <label for="nickname">패스키 이름</label>
+                <input
+                    id="nickname"
+                    name="nickname"
+                    type="text"
+                    maxlength="80"
+                    placeholder="내 실습용 인증기"
+                    required>
+
+                <button id="register-button" type="submit">
+                    패스키 등록
+                </button>
+            </form>
+
+            <p id="register-message"
+               class="status"
+               role="status"
+               aria-live="polite">
+                등록할 준비가 되었습니다.
+            </p>
+        </section>
+
+        <section id="private-section"
+                 aria-labelledby="private-heading"
+                 hidden>
+
+            <div class="workspace-toolbar">
+                <h2 id="private-heading">나의 비공개 자료</h2>
+
+                <button id="logout-button"
+                        class="secondary-button"
+                        type="button">
+                    로그아웃
+                </button>
+            </div>
+
+            <p id="current-user" class="status"></p>
+
+            <p class="note">
+                아래 자료는 과제 검증을 위해 생성한 가상 정보입니다.
+            </p>
+
+            <div id="private-items"
+                 class="private-grid"
+                 aria-live="polite"></div>
+        </section>
+        <section id="passkey-section"
+                 aria-labelledby="passkey-heading"
+                 hidden>
+
+            <div class="workspace-toolbar">
+                <h2 id="passkey-heading">내 패스키 관리</h2>
+                <span id="passkey-count"
+                      class="passkey-count"></span>
+            </div>
+
+            <p>
+                등록된 패스키를 확인하고
+                새로운 인증기를 추가하거나 삭제할 수 있습니다.
+            </p>
+
+            <p class="note" id="passkey-help">
+                추가 및 삭제 시 기존 패스키로 본인 확인이 필요합니다.
+                마지막 패스키는 삭제할 수 없습니다.
+            </p>
+
+            <div id="passkey-list"
+                 class="private-grid"
+                 aria-live="polite"></div>
+
+            <form id="passkey-add-form"
+                  method="post"
+                  aria-describedby="passkey-help">
+
+                <label for="passkey-add-nickname">
+                    새 패스키 이름
+                </label>
+
+                <input id="passkey-add-nickname"
+                       type="text"
+                       maxlength="80"
+                       autocomplete="off"
+                       placeholder="예: 개인 노트북 인증기"
+                       required>
+
+                <button id="passkey-add-button"
+                        type="submit">
+                    패스키 추가
+                </button>
+            </form>
+
+            <p id="passkey-message"
+               class="status"
+               role="status"
+               aria-live="polite">
+                패스키 관리 기능을 사용할 수 있습니다.
+            </p>
+        </section>
+        <section aria-labelledby="security-heading">
+            <h2 id="security-heading">인증 정보 보호</h2>
+
+            <p>
+                애플리케이션 서버에는 공개키와
+                자격 증명 식별 정보만 저장합니다.
+                개인키는 인증기가 관리합니다.
+            </p>
+
+            <p>
+                비공개 자료는 실습을 위해 생성한
+                가상의 내용으로만 구성합니다.
+            </p>
+
+            <p>
+                등록을 취소하면 완료되지 않은 등록 요청은
+                서버에서 폐기됩니다.
+            </p>
+        </section>
+    </main>
+</body>
+</html>

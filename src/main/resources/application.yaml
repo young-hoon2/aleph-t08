@@ -1,0 +1,51 @@
+spring:
+  application:
+    name: aleph-t08
+
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 0
+      connection-timeout: 30000
+
+  sql:
+    init:
+      mode: never
+
+  web:
+    error:
+      include-message: never
+      include-stacktrace: never
+      include-binding-errors: never
+      include-exception: false
+
+server:
+  port: ${PORT:8086}
+  address: ${SERVER_ADDRESS:127.0.0.1}
+
+  servlet:
+    session:
+      timeout: 30m
+      tracking-modes: cookie
+      cookie:
+        name: ALEPH_T08_SESSION
+        http-only: true
+        secure: ${SESSION_COOKIE_SECURE:true}
+        same-site: lax
+
+
+
+aleph:
+  expected-database: ${EXPECTED_DATABASE:passkey_test}
+  expected-role: ${EXPECTED_DB_ROLE:passkey_test_app}
+
+  webauthn:
+    rp-id: ${WEBAUTHN_RP_ID:localhost}
+    origin: ${WEBAUTHN_ORIGIN:http://localhost:8086}
