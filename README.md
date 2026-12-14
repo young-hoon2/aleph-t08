@@ -125,6 +125,7 @@ WebAuthn 기반 패스키 인증을 이용하여 비밀번호 없이 로그인�
 | POST | /api/auth/login/cancel | 인증 취소 |
 | GET | /api/auth/me | 현재 인증 사용자 |
 | GET | /api/private/items | 본인의 비공개 자료 |
+| GET | /api/private/items/{id} | 본인의 비공개 자료 상세 조회 |
 | GET | /api/auth/passkeys | 본인의 패스키 목록 |
 | POST | /api/auth/passkeys/add/reauth/start | 추가 등록 재인증 요청 |
 | POST | /api/auth/passkeys/add/reauth/finish | 추가 등록 재인증 검증 |
@@ -206,7 +207,16 @@ Dockerfile과 render.yaml을 이용하여 배포하도록 구성했습니다.
 localhost에서 등록한 패스키는 배포 호스트의 패스키로
 그대로 사용하지 않습니다.
 
-실제 클라우드 배포 및 HTTPS 인증 검증은 아직 완료되지 않았습니다.
+2026-12-14 실제 Render 배포 및 HTTPS 인증 검증을 완료했습니다.
+
+- 결과 URL: https://aleph-t08.onrender.com/
+- 비공개 작업 공간: https://aleph-t08.onrender.com/workspace.html
+- 소스 URL: https://github.com/young-hoon2/aleph-t08
+- 검증 대상 애플리케이션 커밋: faf849549188b494d16e509292369e05d456a347
+- 배포 환경: Render Free / Docker
+- 데이터베이스: Neon PostgreSQL
+
+무료 인스턴스의 유휴 상태 전환으로 첫 접속이 지연될 수 있습니다.
 
 ## 11. 프로젝트 범위 및 한계
 
@@ -218,3 +228,78 @@ localhost에서 등록한 패스키는 배포 호스트의 패스키로
 
 자동 화면 잠금은 서버 인증 상태 확인을 기반으로 하며,
 모든 브라우저에 대한 즉각적인 화면 잠금을 보장하지 않습니다.
+
+## 12. 기술 선택 이유
+
+- WebAuthn: 비밀번호를 서버에 저장하지 않는 공개키 기반 인증을 구현하기 위해 선택했습니다.
+- Yubico WebAuthn Server Core: WebAuthn 등록 및 인증 검증을 표준 기반 라이브러리로 처리하기 위해 사용했습니다.
+- Spring Security: 인증 세션, 접근 권한 및 CSRF 보호를 서버에서 관리하기 위해 사용했습니다.
+- PostgreSQL: 사용자별 데이터 관계, 트랜잭션 및 행 잠금을 통한 동시성 제어를 구현하기 위해 선택했습니다.
+- Render 및 Neon: HTTPS 배포와 영속적인 관계형 데이터베이스 환경을 구성하기 위해 선택했습니다.
+
+Yubico 라이브러리를 사용하기 위해 별도의 유료 하드웨어 보안키를 구매할 필요는 없습니다.
+
+## 13. 주요 구현 코드 위치
+
+기준 경로: src/main/java/com/aleph/passkey/
+
+| 기능 | 파일 |
+| --- | --- |
+| 최초 등록 | RegistrationController.java, RegistrationService.java |
+| 로그인 및 서명 검증 | LoginController.java, PasskeyLoginService.java |
+| 챌린지 관리 | RegistrationChallengeStore.java, LoginChallengeStore.java |
+| 로그아웃 및 접근 제어 | SecurityConfig.java |
+| 비공개 자료 조회 | PrivateItemsController.java |
+| 패스키 목록 | PasskeyManagementController.java |
+| 패스키 추가 | PasskeyAdditionController.java, PasskeyAdditionService.java |
+| 패스키 삭제 | PasskeyDeletionController.java, PasskeyDeletionService.java |
+| 기존 세션 무효화 | AuthVersionFilter.java |
+| DB 환경 검증 | DatabaseGuard.java |
+| WebAuthn 설정 | WebAuthnConfig.java |
+
+프론트엔드: src/main/resources/static/workspace.html,
+workspace.css, workspace.js
+
+## 14. 검증 재현 방법
+
+1. 배포된 비공개 작업 공간에 접속합니다.
+2. 새로운 실습용 사용자 ID로 패스키를 등록한 뒤 로그인합니다.
+3. 비공개 자료 세 종류와 본인의 패스키 목록을 확인하고 로그아웃합니다.
+
+성공 시 본인의 자료만 표시됩니다.
+
+미인증 상태에서는 비공개 자료가 표시되지 않으며,
+보호된 API에 직접 요청해도 HTTP 401로 거부됩니다.
+
+다른 회원의 자료 상세 조회는 HTTP 404로 거부됩니다.
+마지막 패스키의 삭제 요청은 HTTP 409로 거부됩니다.
+
+기존 검증 계정은 등록된 인증기 없이는 로그인할 수 없습니다.
+공개 소개는 로그인 없이 확인할 수 있으며, 비공개 기능의 검증 결과는 별도의 증빙으로 제공합니다.
+
+## 15. AI 활용 및 직접 검증
+
+- AI에 맡긴 일: 인증 구조 설계 지원, 구현 코드 초안, 테스트 코드 및 검증 절차 작성, 오류 원인 분석, 문서 정리.
+- 직접 수행하고 판단한 일: 실제 패스키 등록과 인증, 브라우저 요청 및 DB 결과 확인, 테스트와 배포 환경 분리, 오류 발생 시 재검증, GitHub 업로드 및 Render 배포.
+- 채택하지 않은 방법: 실행되지 않은 브라우저 동시 요청을 성공으로 처리하지 않고 실제 PostgreSQL 트랜잭션 검증으로 대체했습니다.
+
+AI가 제시한 예상 결과는 실제 실행 결과와 구분했으며,
+확인되지 않은 결과를 성공으로 기록하지 않았습니다.
+
+## 16. 인증기 및 공개키 관리
+
+로컬 검증에서는 Google 비밀번호 관리자를 이용한
+실제 패스키 등록 및 인증을 수행했습니다.
+
+서버는 자격 증명 ID와 공개키를 저장하고,
+인증기에서 생성한 서명을 등록된 공개키로 검증합니다.
+개인키는 애플리케이션 서버에 저장하지 않습니다.
+
+배포 환경에서도 실제 패스키 인증을 검증했으나,
+개별 패스키의 정확한 저장 위치 전체를 독립적으로
+재확인하지는 못했습니다.
+
+서버에서 마지막 패스키를 삭제하는 것은 제한됩니다.
+인증기 분실 또는 인증기 내부에서 직접 삭제하여
+사용 가능한 패스키가 없어진 경우에는 로그인할 수 없습니다.
+별도의 계정 복구 기능은 제공하지 않습니다.
